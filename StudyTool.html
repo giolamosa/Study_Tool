@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyPulse AI — Smart Study Dashboard</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#09090f',
+            charcoal: '#14141f',
+            charcoalHover: '#1b1b2b',
+            borderDark: '#262638',
+            accent: '#8b5cf6',
+            accentLight: '#a855f7',
+            crimson: '#ef4444',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Custom Styles for 3D Flashcards, Scrollbars, and Subtle Animations -->
+  <style>
+    body {
+      background-color: #09090f;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #262638;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f5a;
+    }
+
+    /* 3D Flashcard Flip */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+
+    /* Subtle Pulse Glow */
+    .glow-purple {
+      box-shadow: 0 0 25px rgba(139, 92, 246, 0.2);
+    }
+
+    /* Fade-in animation */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row bg-obsidian text-gray-100 selection:bg-accent/30 selection:text-white">
+
+  <!-- ==================== MOBILE HEADER ==================== -->
+  <header class="md:hidden flex items-center justify-between px-4 py-3 bg-charcoal border-b border-borderDark sticky top-0 z-30">
+    <div class="flex items-center gap-2.5">
+      <button id="mobileMenuBtn" class="p-2 rounded-xl bg-obsidian border border-borderDark text-gray-300 hover:text-white" aria-label="Open menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-accent to-accentLight flex items-center justify-center shadow-lg shadow-accent/20">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <span class="font-bold text-base tracking-tight">StudyPulse <span class="text-accentLight">AI</span></span>
+      </div>
+    </div>
+    <span id="mobileActiveSetBadge" class="text-xs px-2.5 py-1 rounded-full bg-accent/15 text-accentLight border border-accent/30 max-w-[140px] truncate">
+      No Set Loaded
+    </span>
+  </header>
+
+  <!-- ==================== SIDEBAR BACKDROP (MOBILE) ==================== -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden md:hidden"></div>
+
+  <!-- ==================== LEFT SIDEBAR ==================== -->
+  <aside id="sidebar" class="fixed md:sticky top-0 left-0 z-50 h-screen w-72 lg:w-80 bg-charcoal border-r border-borderDark flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+    
+    <!-- Brand Header -->
+    <div class="p-5 border-b border-borderDark flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-accent to-accentLight flex items-center justify-center shadow-lg shadow-accent/30">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight tracking-tight">StudyPulse <span class="text-accentLight">AI</span></h1>
+          <p class="text-[11px] text-gray-400">Active Recall Workspace</p>
+        </div>
+      </div>
+      <button id="closeSidebarBtn" class="md:hidden p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-obsidian">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Scrollable Sidebar Content -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+      <!-- Mastery Stats Card -->
+      <div class="bg-obsidian/80 border border-borderDark rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Overall Mastery</span>
+          <span class="inline-flex items-center gap-1 text-xs font-semibold text-crimson bg-crimson/10 border border-crimson/20 px-2 py-0.5 rounded-full">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.214.33-.403.713-.57 1.116-.334.804-.614 1.768-.84 2.734a31.365 31.365 0 00-.613 3.58 2.64 2.64 0 01-.945-1.067c-.328-.68-.398-1.534-.398-2.654A1 1 0 005.05 6.05 6.981 6.981 0 003 11a7 7 0 1011.95-4.95c-.592-.591-.98-.985-1.348-1.467-.363-.476-.724-1.063-1.207-2.03zM12.12 15.12A3 3 0 017 13s.879.5 2.5.5c0-1 .5-4 1.25-4.5.5 1 .786 1.293 1.371 1.879A2.99 2.99 0 0113 13a2.99 2.99 0 01-.879 2.121z" clip-rule="evenodd" /></svg>
+            <span id="statStreak">1</span>d Streak
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-charcoal rounded-xl p-2 border border-borderDark">
+            <div id="statSetsCount" class="text-lg font-bold text-white">0</div>
+            <div class="text-[10px] text-gray-400">Sets</div>
+          </div>
+          <div class="bg-charcoal rounded-xl p-2 border border-borderDark">
+            <div id="statCardsMastered" class="text-lg font-bold text-accentLight">0</div>
+            <div class="text-[10px] text-gray-400">Mastered</div>
+          </div>
+          <div class="bg-charcoal rounded-xl p-2 border border-borderDark">
+            <div id="statAvgScore" class="text-lg font-bold text-emerald-400">—</div>
+            <div class="text-[10px] text-gray-400">Best Quiz</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Built-in Pomodoro Timer -->
+      <div class="bg-obsidian/80 border border-borderDark rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-accentLight" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Pomodoro
+          </span>
+          <div class="flex bg-charcoal rounded-lg p-0.5 border border-borderDark text-[11px]">
+            <button id="pomoFocusBtn" class="px-2 py-0.5 rounded-md bg-accent text-white font-medium transition">25m</button>
+            <button id="pomoBreakBtn" class="px-2 py-0.5 rounded-md text-gray-400 hover:text-white transition">5m</button>
+          </div>
+        </div>
+
+        <div class="text-center py-1">
+          <div id="pomoDisplay" class="text-3xl font-extrabold tracking-tight font-mono text-white">25:00</div>
+          <div class="w-full h-1.5 bg-charcoal rounded-full overflow-hidden mt-2.5 border border-borderDark">
+            <div id="pomoProgress" class="h-full bg-gradient-to-r from-accent to-accentLight transition-all duration-500" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="pomoStartPauseBtn" class="flex-1 py-2 rounded-xl bg-accent hover:bg-accentLight text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span>Start</span>
+          </button>
+          <button id="pomoResetBtn" class="px-3 py-2 rounded-xl bg-charcoal hover:bg-charcoalHover border border-borderDark text-gray-300 hover:text-white text-xs font-medium transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Saved Study Sets -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Saved Study Sets</span>
+          <button id="newSetSidebarBtn" class="text-xs text-accentLight hover:text-white font-medium flex items-center gap-1 transition">
+            <span>+ New</span>
+          </button>
+        </div>
+
+        <div id="savedSetsList" class="space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Sidebar Footer: Export / Import -->
+    <div class="p-4 border-t border-borderDark bg-obsidian/40 flex items-center gap-2">
+      <button id="exportJsonBtn" class="flex-1 py-2 px-3 rounded-xl bg-charcoal hover:bg-charcoalHover border border-borderDark text-xs font-medium text-gray-300 hover:text-white transition flex items-center justify-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        Export
+      </button>
+      <label class="flex-1 py-2 px-3 rounded-xl bg-charcoal hover:bg-charcoalHover border border-borderDark text-xs font-medium text-gray-300 hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        Import
+        <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+      </label>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 flex flex-col min-w-0 min-h-screen">
+
+    <!-- Top Navigation Tabs -->
+    <div class="sticky top-0 z-20 bg-obsidian/90 backdrop-blur-md border-b border-borderDark px-4 sm:px-6 lg:px-8 pt-4 pb-3">
+      <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Active Set Title -->
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 id="activeSetTitle" class="text-lg sm:text-xl font-bold text-white truncate">Create a Study Set</h2>
+            <span id="activeSetModeBadge" class="hidden text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-accent/15 text-accentLight border border-accent/30 shrink-0"></span>
+          </div>
+          <p id="activeSetSubtitle" class="text-xs text-gray-400 mt-0.5 truncate">Paste notes below to generate quizzes, flashcards, and outlines with AI.</p>
+        </div>
+
+        <!-- Tabs -->
+        <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar" role="tablist">
+          <button data-tab="create" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 bg-accent text-white shadow-md shadow-accent/20">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+            Create
+          </button>
+          <button data-tab="quiz" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-charcoal">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            Quiz
+          </button>
+          <button data-tab="flashcards" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-charcoal">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+            Flashcards
+          </button>
+          <button data-tab="reviewer" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-charcoal">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+            Reviewer
+          </button>
+          <button data-tab="tutor" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-charcoal">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+            AI Tutor
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Tab Panels Container -->
+    <div class="flex-1 px-4 sm:px-6 lg:px-8 py-6">
+      <div class="max-w-5xl mx-auto">
+
+        <!-- ==================== TAB 1: CREATE / AI GENERATOR ==================== -->
+        <section id="panel-create" class="tab-panel animate-fade-in space-y-6">
+          <div class="bg-charcoal border border-borderDark rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-white">Generate AI Study Set</h3>
+                <p class="text-xs text-gray-400 mt-0.5">Paste lecture notes, textbook excerpts, or a topic. Gemini will build your quiz, flashcards, and outline.</p>
+              </div>
+              <button id="loadSampleBtn" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-obsidian hover:bg-charcoalHover border border-borderDark text-xs font-medium text-accentLight hover:text-white transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
+                Load Sample Notes
+              </button>
+            </div>
+
+            <!-- Notes Textarea -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="notesInput" class="text-xs font-semibold uppercase tracking-wider text-gray-400">Study Material / Notes</label>
+                <span id="charCount" class="text-xs text-gray-500">0 characters</span>
+              </div>
+              <textarea
+                id="notesInput"
+                rows="9"
+                placeholder="Paste your lecture notes, article text, or enter a topic (e.g., 'Explain the stages of Mitosis and Meiosis')..."
+                class="w-full rounded-xl bg-obsidian border border-borderDark focus:border-accent focus:ring-1 focus:ring-accent p-4 text-sm text-gray-100 placeholder-gray-500 outline-none resize-y transition leading-relaxed"
+              ></textarea>
+            </div>
+
+            <!-- Options Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="studyFocusSelect" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Study Mode Focus</label>
+                <select id="studyFocusSelect" class="w-full rounded-xl bg-obsidian border border-borderDark focus:border-accent p-3 text-sm text-gray-100 outline-none">
+                  <option value="General">General — Balanced concepts & definitions</option>
+                  <option value="Exam-Ready">Exam-Ready — High-yield facts & tricky distractors</option>
+                  <option value="Situational/Case Analysis">Situational / Case Analysis — Applied scenarios</option>
+                </select>
+              </div>
+              <div>
+                <label for="itemCountSelect" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Questions & Flashcards Count</label>
+                <select id="itemCountSelect" class="w-full rounded-xl bg-obsidian border border-borderDark focus:border-accent p-3 text-sm text-gray-100 outline-none">
+                  <option value="5">5 Questions & 5 Flashcards (Quick)</option>
+                  <option value="10" selected>10 Questions & 10 Flashcards (Standard)</option>
+                  <option value="15">15 Questions & 15 Flashcards (Deep Dive)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Error Banner -->
+            <div id="generatorError" class="hidden rounded-xl bg-crimson/10 border border-crimson/30 p-3.5 text-xs text-red-300 flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-crimson shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+              <span id="generatorErrorText"></span>
+            </div>
+
+            <!-- Generate Button -->
+            <div class="flex flex-col sm:flex-row items-center gap-3 pt-1">
+              <button id="generateBtn" class="w-full sm:w-auto flex-1 py-3.5 px-6 rounded-xl bg-gradient-to-r from-accent to-accentLight hover:opacity-95 text-white font-semibold text-sm shadow-lg shadow-accent/25 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <svg id="generateIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                <span id="generateBtnText">Generate Complete Study Set</span>
+              </button>
+              <button id="clearNotesBtn" class="w-full sm:w-auto py-3.5 px-5 rounded-xl bg-obsidian hover:bg-charcoalHover border border-borderDark text-gray-400 hover:text-white text-sm font-medium transition">
+                Clear
+              </button>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loadingBanner" class="hidden rounded-xl bg-accent/10 border border-accent/30 p-4 space-y-2.5">
+              <div class="flex items-center gap-3">
+                <div class="w-5 h-5 border-2 border-accentLight border-t-transparent rounded-full animate-spin shrink-0"></div>
+                <div class="text-sm font-medium text-accentLight" id="loadingStatusText">Analyzing your notes with Gemini AI...</div>
+              </div>
+              <div class="w-full h-1.5 bg-obsidian rounded-full overflow-hidden">
+                <div id="loadingBar" class="h-full bg-gradient-to-r from-accent to-accentLight transition-all duration-700" style="width: 25%"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: PRACTICE QUIZ ==================== -->
+        <section id="panel-quiz" class="tab-panel hidden animate-fade-in space-y-5">
+          <!-- Empty State -->
+          <div id="quizEmptyState" class="bg-charcoal border border-borderDark rounded-2xl p-10 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-accent/15 text-accentLight flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </div>
+            <h3 class="text-base font-bold text-white">No Quiz Loaded</h3>
+            <p class="text-xs text-gray-400 max-w-sm mx-auto">Generate a study set or select one from your sidebar to start practicing.</p>
+          </div>
+
+          <!-- Active Quiz Container -->
+          <div id="quizActiveContainer" class="hidden space-y-5">
+            <!-- Quiz Header Bar -->
+            <div class="bg-charcoal border border-borderDark rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <span id="quizProgressText" class="text-sm font-semibold text-white">Question 1 of 10</span>
+                <span id="quizModeTag" class="hidden text-[11px] px-2.5 py-0.5 rounded-full bg-crimson/15 text-red-300 border border-crimson/30">Retry Missed</span>
+              </div>
+              <div class="flex items-center gap-4">
+                <span class="text-xs text-gray-400">Score: <strong id="quizLiveScore" class="text-emerald-400 text-sm">0</strong></span>
+                <button id="restartQuizBtn" class="text-xs text-gray-400 hover:text-white underline">Restart</button>
+              </div>
+              <div class="w-full h-2 bg-obsidian rounded-full overflow-hidden border border-borderDark">
+                <div id="quizProgressBar" class="h-full bg-gradient-to-r from-accent to-accentLight transition-all duration-300" style="width: 10%"></div>
+              </div>
+            </div>
+
+            <!-- Question Card -->
+            <div id="quizQuestionCard" class="bg-charcoal border border-borderDark rounded-2xl p-6 sm:p-8 space-y-6 shadow-xl">
+              <h3 id="quizQuestionText" class="text-base sm:text-lg font-semibold text-white leading-relaxed"></h3>
+              <div id="quizOptionsList" class="space-y-3"></div>
+
+              <!-- Explanation Box -->
+              <div id="quizExplanationBox" class="hidden rounded-xl bg-obsidian border border-borderDark p-4 space-y-1.5 animate-fade-in">
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider" id="quizFeedbackLabel"></div>
+                <p id="quizExplanationText" class="text-sm text-gray-300 leading-relaxed"></p>
+              </div>
+
+              <!-- Next Button -->
+              <div class="flex justify-end pt-2">
+                <button id="quizNextBtn" class="hidden px-6 py-2.5 rounded-xl bg-accent hover:bg-accentLight text-white text-sm font-semibold transition flex items-center gap-2">
+                  <span id="quizNextBtnText">Next Question</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- End of Quiz Summary -->
+            <div id="quizSummaryCard" class="hidden bg-charcoal border border-borderDark rounded-2xl p-8 text-center space-y-6 shadow-xl animate-fade-in">
+              <div class="w-16 h-16 rounded-2xl bg-accent/15 border border-accent/30 text-accentLight flex items-center justify-center mx-auto">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" /></svg>
+              </div>
+              <div>
+                <h3 class="text-2xl font-extrabold text-white">Quiz Complete!</h3>
+                <p id="quizSummarySubtitle" class="text-sm text-gray-400 mt-1"></p>
+              </div>
+              <div class="grid grid-cols-3 gap-3 max-w-md mx-auto">
+                <div class="bg-obsidian border border-borderDark rounded-xl p-3">
+                  <div id="summaryScorePct" class="text-2xl font-extrabold text-accentLight">0%</div>
+                  <div class="text-[11px] text-gray-400">Accuracy</div>
+                </div>
+                <div class="bg-obsidian border border-borderDark rounded-xl p-3">
+                  <div id="summaryCorrect" class="text-2xl font-extrabold text-emerald-400">0</div>
+                  <div class="text-[11px] text-gray-400">Correct</div>
+                </div>
+                <div class="bg-obsidian border border-borderDark rounded-xl p-3">
+                  <div id="summaryMissed" class="text-2xl font-extrabold text-crimson">0</div>
+                  <div class="text-[11px] text-gray-400">Missed</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button id="retryMissedBtn" class="hidden px-5 py-2.5 rounded-xl bg-crimson hover:bg-red-600 text-white text-sm font-semibold transition">
+                  Retry Missed Questions
+                </button>
+                <button id="retakeFullQuizBtn" class="px-5 py-2.5 rounded-xl bg-accent hover:bg-accentLight text-white text-sm font-semibold transition">
+                  Retake Full Quiz
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: SPACED-REPETITION FLASHCARDS ==================== -->
+        <section id="panel-flashcards" class="tab-panel hidden animate-fade-in space-y-5">
+          <!-- Empty State -->
+          <div id="fcEmptyState" class="bg-charcoal border border-borderDark rounded-2xl p-10 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-accent/15 text-accentLight flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+            </div>
+            <h3 class="text-base font-bold text-white">No Flashcards Loaded</h3>
+            <p class="text-xs text-gray-400 max-w-sm mx-auto">Generate a study set to unlock 3D active-recall flashcards.</p>
+          </div>
+
+          <!-- Active Flashcards Container -->
+          <div id="fcActiveContainer" class="hidden space-y-5">
+            <!-- Header & Mastery Bar -->
+            <div class="bg-charcoal border border-borderDark rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <span id="fcCounter" class="text-sm font-semibold text-white">Card 1 of 10</span>
+                  <span id="fcMasteryBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-obsidian border border-borderDark text-gray-300">New</span>
+                </div>
+                <div class="flex items-center gap-3 text-xs text-gray-400">
+                  <span>Mastered: <strong id="fcMasteredCount" class="text-emerald-400">0</strong></span>
+                  <button id="fcResetDeckBtn" class="hover:text-white underline">Reset Progress</button>
+                </div>
+              </div>
+              <div class="w-full h-2 bg-obsidian rounded-full overflow-hidden border border-borderDark">
+                <div id="fcMasteryBar" class="h-full bg-gradient-to-r from-accent to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- 3D Flip Card -->
+            <div class="perspective-1000 w-full max-w-2xl mx-auto">
+              <div id="flashcardEl" class="relative w-full min-h-[290px] sm:min-h-[330px] cursor-pointer transition-transform duration-500 transform-style-3d select-none">
+                <!-- Front -->
+                <div class="absolute inset-0 backface-hidden bg-charcoal border border-borderDark hover:border-accent/50 rounded-3xl p-8 flex flex-col items-center justify-center text-center shadow-2xl glow-purple transition-colors">
+                  <span class="absolute top-5 left-6 text-[11px] font-semibold uppercase tracking-widest text-accentLight">Question / Term</span>
+                  <p id="fcFrontText" class="text-lg sm:text-2xl font-bold text-white leading-snug max-w-lg"></p>
+                  <span class="absolute bottom-5 text-xs text-gray-500">Click card or press <kbd class="px-1.5 py-0.5 rounded bg-obsidian border border-borderDark text-gray-300">Space</kbd> to flip</span>
+                </div>
+                <!-- Back -->
+                <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-charcoal to-[#1c1730] border border-accent/40 rounded-3xl p-8 flex flex-col items-center justify-center text-center shadow-2xl">
+                  <span class="absolute top-5 left-6 text-[11px] font-semibold uppercase tracking-widest text-emerald-400">Answer / Definition</span>
+                  <p id="fcBackText" class="text-base sm:text-lg text-gray-100 leading-relaxed max-w-lg"></p>
+                  <span class="absolute bottom-5 text-xs text-gray-400">Rate your recall below (Keys <kbd class="px-1.5 py-0.5 rounded bg-obsidian border border-borderDark text-gray-300">1-4</kbd>)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rating Controls -->
+            <div class="max-w-2xl mx-auto">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <button data-rate="again" class="fc-rate-btn py-3 px-4 rounded-xl bg-crimson/15 hover:bg-crimson/25 border border-crimson/30 text-red-300 font-semibold text-sm transition flex flex-col items-center">
+                  <span>1 · Again</span>
+                  <span class="text-[10px] font-normal text-red-300/70">Re-queue soon</span>
+                </button>
+                <button data-rate="hard" class="fc-rate-btn py-3 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold text-sm transition flex flex-col items-center">
+                  <span>2 · Hard</span>
+                  <span class="text-[10px] font-normal text-amber-300/70">Review again</span>
+                </button>
+                <button data-rate="good" class="fc-rate-btn py-3 px-4 rounded-xl bg-accent/15 hover:bg-accent/25 border border-accent/40 text-accentLight font-semibold text-sm transition flex flex-col items-center">
+                  <span>3 · Good</span>
+                  <span class="text-[10px] font-normal text-accentLight/70">Solid recall</span>
+                </button>
+                <button data-rate="easy" class="fc-rate-btn py-3 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold text-sm transition flex flex-col items-center">
+                  <span>4 · Easy</span>
+                  <span class="text-[10px] font-normal text-emerald-300/70">Mastered</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: AI REVIEWER & OUTLINE ==================== -->
+        <section id="panel-reviewer" class="tab-panel hidden animate-fade-in space-y-6">
+          <!-- Empty State -->
+          <div id="revEmptyState" class="bg-charcoal border border-borderDark rounded-2xl p-10 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-accent/15 text-accentLight flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+            </div>
+            <h3 class="text-base font-bold text-white">No Reviewer Loaded</h3>
+            <p class="text-xs text-gray-400 max-w-sm mx-auto">Generate a study set to view its structured summary, outline, and searchable glossary.</p>
+          </div>
+
+          <!-- Active Reviewer Content -->
+          <div id="revActiveContainer" class="hidden space-y-6">
+            <!-- Summary Card -->
+            <div class="bg-charcoal border border-borderDark rounded-2xl p-6 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-accentLight"></span>
+                  Executive Summary
+                </h3>
+                <button id="copyReviewerBtn" class="px-3.5 py-1.5 rounded-xl bg-obsidian hover:bg-charcoalHover border border-borderDark text-xs font-medium text-gray-300 hover:text-white transition flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                  Copy Reviewer
+                </button>
+              </div>
+              <p id="revSummaryText" class="text-sm text-gray-300 leading-relaxed"></p>
+            </div>
+
+            <!-- Structured Outline -->
+            <div class="bg-charcoal border border-borderDark rounded-2xl p-6 space-y-4">
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-accentLight"></span>
+                Structured Outline & Key Concepts
+              </h3>
+              <div id="revOutlineList" class="space-y-4"></div>
+            </div>
+
+            <!-- Searchable Glossary -->
+            <div class="bg-charcoal border border-borderDark rounded-2xl p-6 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  Key Terms Glossary
+                </h3>
+                <div class="relative w-full sm:w-64">
+                  <input id="glossarySearchInput" type="text" placeholder="Filter terms..." class="w-full rounded-xl bg-obsidian border border-borderDark focus:border-accent pl-9 pr-3 py-2 text-xs text-gray-100 placeholder-gray-500 outline-none" />
+                  <svg class="w-4 h-4 text-gray-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                </div>
+              </div>
+              <div id="revGlossaryGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: QUICK AI TUTOR ==================== -->
+        <section id="panel-tutor" class="tab-panel hidden animate-fade-in">
+          <div class="bg-charcoal border border-borderDark rounded-2xl flex flex-col h-[68vh] min-h-[460px] overflow-hidden shadow-xl">
+            <!-- Tutor Header -->
+            <div class="px-5 py-4 border-b border-borderDark bg-obsidian/50 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-xl bg-accent/20 text-accentLight flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-white">Context-Aware AI Tutor</h3>
+                  <p id="tutorContextLabel" class="text-[11px] text-gray-400">Ask follow-up questions about your current study set</p>
+                </div>
+              </div>
+              <button id="clearChatBtn" class="text-xs text-gray-400 hover:text-white px-2.5 py-1 rounded-lg hover:bg-obsidian transition">Clear Chat</button>
+            </div>
+
+            <!-- Messages Area -->
+            <div id="tutorMessages" class="flex-1 overflow-y-auto p-5 space-y-4">
+              <!-- Initial greeting populated via JS -->
+            </div>
+
+            <!-- Quick Prompts -->
+            <div class="px-4 py-2 border-t border-borderDark/60 bg-obsidian/30 flex items-center gap-2 overflow-x-auto">
+              <button class="tutor-chip shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-charcoal hover:bg-charcoalHover border border-borderDark text-gray-300 hover:text-white transition">Explain the hardest concept simply</button>
+              <button class="tutor-chip shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-charcoal hover:bg-charcoalHover border border-borderDark text-gray-300 hover:text-white transition">Give me a real-world example</button>
+              <button class="tutor-chip shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-charcoal hover:bg-charcoalHover border border-borderDark text-gray-300 hover:text-white transition">Create a memory mnemonic</button>
+            </div>
+
+            <!-- Input Bar -->
+            <form id="tutorForm" class="p-4 border-t border-borderDark bg-obsidian/60 flex items-center gap-2">
+              <input id="tutorInput" type="text" placeholder="Ask a question about your notes..." autocomplete="off" class="flex-1 rounded-xl bg-charcoal border border-borderDark focus:border-accent px-4 py-2.5 text-sm text-gray-100 placeholder-gray-500 outline-none" />
+              <button id="tutorSendBtn" type="submit" class="px-4 py-2.5 rounded-xl bg-accent hover:bg-accentLight text-white text-sm font-semibold transition flex items-center gap-1.5 disabled:opacity-50">
+                <span>Send</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+              </button>
+            </form>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-charcoal border border-accent/40 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-medium">
+      <span id="toastDot" class="w-2 h-2 rounded-full bg-accentLight"></span>
+      <span id="toastMessage">Action completed</span>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE CONFIRMATION MODAL ==================== -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-charcoal border border-borderDark rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl animate-fade-in">
+      <h3 class="text-base font-bold text-white">Delete Study Set?</h3>
+      <p id="deleteModalText" class="text-xs text-gray-400 leading-relaxed">This will permanently remove this study set and its progress from your browser.</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="cancelDeleteBtn" class="px-4 py-2 rounded-xl bg-obsidian hover:bg-charcoalHover border border-borderDark text-xs font-medium text-gray-300">Cancel</button>
+        <button id="confirmDeleteBtn" class="px-4 py-2 rounded-xl bg-crimson hover:bg-red-600 text-xs font-semibold text-white">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. CONFIGURATION & STATE
+      // =========================================================================
+      const apiKey = ""; // Provided automatically at runtime
+      const GEMINI_MODEL = "gemini-3-flash-preview";
+      const STORAGE_KEY = "studypulse_ai_sets_v1";
+      const STREAK_KEY = "studypulse_ai_streak_v1";
+
+      let studySets = [];
+      let activeSetId = null;
+      let currentTab = "create";
+
+      // Quiz State
+      let quizQuestions = [];
+      let quizIndex = 0;
+      let quizScore = 0;
+      let quizMissedIndices = [];
+      let quizAnswered = false;
+      let isRetryMissedMode = false;
+
+      // Flashcard State
+      let fcQueue = [];
+      let fcCurrentIdx = 0;
+      let fcIsFlipped = false;
+
+      // Tutor Chat State
+      let chatHistory = [];
+
+      // Delete Modal State
+      let pendingDeleteId = null;
+
+      // Pomodoro State
+      let pomoMode = "focus"; // "focus" | "break"
+      let pomoDuration = 25 * 60;
+      let pomoRemaining = 25 * 60;
+      let pomoInterval = null;
+
+      // Sample Notes for One-Click Testing
+      const SAMPLE_NOTES = `Human Memory & Cognitive Processing
+
+1. The Multi-Store Model (Atkinson & Shiffrin, 1968)
+Memory consists of three structural stores:
+- Sensory Memory: Holds incoming sensory information for a fraction of a second (iconic memory for vision ~0.5s, echoic memory for sound ~3-4s). Attention transfers data to Short-Term Memory.
+- Short-Term Memory (STM): Limited capacity (Miller's Law: 7 ± 2 chunks) and brief duration (15-30 seconds without rehearsal). Maintenance rehearsal keeps items in STM; elaborative rehearsal transfers them to LTM.
+- Long-Term Memory (LTM): Virtually unlimited capacity and duration. Divided into Explicit (Declarative) and Implicit (Non-declarative) memory.
+
+2. Types of Long-Term Memory
+- Explicit Memory (conscious recall):
+  * Semantic Memory: General world knowledge, facts, and concepts (e.g., knowing Paris is the capital of France).
+  * Episodic Memory: Personal autobiographical events tied to time and place (e.g., remembering your first day of college).
+- Implicit Memory (unconscious):
+  * Procedural Memory: Motor skills and habits (e.g., riding a bicycle, typing).
+  * Priming: Enhanced identification of objects or words due to recent exposure.
+
+3. Forgetting & Retrieval
+- Ebbinghaus Forgetting Curve: Rapid initial forgetting that levels off over time. Spaced repetition combats this decay.
+- Proactive Interference: Old information disrupts the recall of new information.
+- Retroactive Interference: New information disrupts the recall of old information.
+- Encoding Specificity Principle: Retrieval is most effective when conditions at retrieval match conditions at encoding (context-dependent and state-dependent memory).`;
+
+      // Pre-loaded Demo Set so user can explore all tabs immediately
+      const DEMO_SET = {
+        id: "demo-memory-101",
+        title: "Human Memory & Cognitive Processing",
+        focus: "Exam-Ready",
+        createdAt: Date.now(),
+        sourceNotes: SAMPLE_NOTES,
+        bestScore: null,
+        summary: "Human memory operates through sensory, short-term, and long-term stores. Information moves into long-term storage via elaborative rehearsal, where it is organized into explicit (semantic and episodic) and implicit (procedural) systems. Retrieval depends heavily on context and is challenged by interference and natural decay, which spaced repetition effectively counters.",
+        outline: [
+          {
+            heading: "Multi-Store Model (Atkinson & Shiffrin)",
+            points: [
+              "Sensory Memory captures brief impressions (iconic ~0.5s, echoic ~3–4s).",
+              "Short-Term Memory holds 7 ± 2 chunks for 15–30 seconds unless rehearsed.",
+              "Elaborative rehearsal links new info to existing knowledge for Long-Term Memory."
+            ]
+          },
+          {
+            heading: "Long-Term Memory Systems",
+            points: [
+              "Explicit (Declarative): Consciously recalled facts (Semantic) and personal events (Episodic).",
+              "Implicit (Non-declarative): Unconscious skills (Procedural) and exposure effects (Priming)."
+            ]
+          },
+          {
+            heading: "Forgetting & Retrieval Dynamics",
+            points: [
+              "Ebbinghaus Forgetting Curve shows steep early decay; spaced repetition flattens it.",
+              "Proactive interference = old blocks new; Retroactive interference = new blocks old.",
+              "Encoding Specificity: Matching study and test contexts boosts recall."
+            ]
+          }
+        ],
+        glossary: [
+          { term: "Iconic Memory", definition: "Brief visual sensory memory lasting roughly 0.5 seconds." },
+          { term: "Miller's Law", definition: "The principle that Short-Term Memory holds about 7 ± 2 chunks of information." },
+          { term: "Semantic Memory", definition: "Explicit long-term memory for general facts, concepts, and world knowledge." },
+          { term: "Episodic Memory", definition: "Explicit long-term memory for personal experiences tied to specific times and places." },
+          { term: "Procedural Memory", definition: "Implicit memory for motor skills and habits, such as riding a bike." },
+          { term: "Proactive Interference", definition: "When previously learned information disrupts the recall of newly learned information." },
+          { term: "Retroactive Interference", definition: "When newly learned information disrupts the recall of previously learned information." }
+        ],
+        flashcards: [
+          { front: "What is the capacity and duration of Short-Term Memory?", back: "Capacity: 7 ± 2 chunks (Miller's Law). Duration: 15–30 seconds without rehearsal.", status: "new" },
+          { front: "Differentiate Semantic vs. Episodic Memory.", back: "Semantic memory stores general facts and concepts; Episodic memory stores personal autobiographical events.", status: "new" },
+          { front: "What is Proactive Interference?", back: "When OLD information disrupts the recall of NEW information.", status: "new" },
+          { front: "What is Retroactive Interference?", back: "When NEW information disrupts the recall of OLD information.", status: "new" },
+          { front: "How does the Encoding Specificity Principle improve recall?", back: "Retrieval is most effective when the context or internal state at recall matches the conditions during encoding.", status: "new" }
+        ],
+        quiz: [
+          {
+            question: "You change your email password, but for the next week you keep accidentally typing your old password. Which phenomenon is this?",
+            options: ["Retroactive Interference", "Proactive Interference", "Encoding Specificity", "Procedural Priming"],
+            correctIndex: 1,
+            explanation: "Proactive interference occurs when old information (the old password) disrupts the recall of newly learned information (the new password)."
+          },
+          {
+            question: "Which type of memory is primarily responsible for knowing how to ride a bicycle without consciously thinking about each movement?",
+            options: ["Episodic Memory", "Semantic Memory", "Procedural Memory", "Echoic Memory"],
+            correctIndex: 2,
+            explanation: "Procedural memory is a form of implicit (unconscious) memory that governs motor skills and automatic habits."
+          },
+          {
+            question: "According to the Multi-Store Model, which process is most effective for transferring information from Short-Term Memory to Long-Term Memory?",
+            options: ["Iconic scanning", "Elaborative rehearsal", "Passive decay", "Sensory gating"],
+            correctIndex: 1,
+            explanation: "Elaborative rehearsal connects new information with existing knowledge and meaning, creating durable long-term memories."
+          },
+          {
+            question: "Remembering the exact restaurant where you celebrated your 18th birthday is an example of:",
+            options: ["Semantic Memory", "Procedural Memory", "Episodic Memory", "Sensory Memory"],
+            correctIndex: 2,
+            explanation: "Episodic memory stores autobiographical events tied to a specific time and place."
+          },
+          {
+            question: "What does the Ebbinghaus Forgetting Curve demonstrate about human memory?",
+            options: ["Forgetting happens linearly at a constant rate", "Most forgetting occurs rapidly right after learning, then levels off", "Short-term memory has unlimited capacity", "Spaced repetition has no effect on retention"],
+            correctIndex: 1,
+            explanation: "Ebbinghaus showed that memory drops sharply shortly after learning before plateauing, which is why spaced repetition is so effective."
+          }
+        ]
+      };
+
+      // =========================================================================
+      // 2. DOM REFERENCES
+      // =========================================================================
+      const el = (id) => document.getElementById(id);
+
+      // =========================================================================
+      // 3. UTILITIES (TOAST, CLIPBOARD, EXPONENTIAL BACKOFF)
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg, type = "purple") {
+        const toast = el("toast");
+        const dot = el("toastDot");
+        el("toastMessage").textContent = msg;
+        dot.className = "w-2 h-2 rounded-full " + (type === "error" ? "bg-crimson" : type === "success" ? "bg-emerald-400" : "bg-accentLight");
+        toast.classList.remove("translate-y-20", "opacity-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add("translate-y-20", "opacity-0");
+        }, 2800);
+      }
+
+      function copyToClipboard(text) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          showToast("Copied reviewer to clipboard!", "success");
+        } catch (err) {
+          showToast("Unable to copy text", "error");
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      async function fetchGeminiWithRetry(payload, maxRetries = 4) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+        let delay = 1000;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          try {
+            const response = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            if (response.ok) {
+              return await response.json();
+            }
+            if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+              await new Promise((r) => setTimeout(r, delay));
+              delay *= 2;
+              continue;
+            }
+            const errBody = await response.text();
+            throw new Error(`API Error (${response.status}): ${errBody.slice(0, 120)}`);
+          } catch (err) {
+            if (attempt < maxRetries) {
+              await new Promise((r) => setTimeout(r, delay));
+              delay *= 2;
+              continue;
+            }
+            throw err;
+          }
+        }
+      }
+
+      // =========================================================================
+      // 4. STORAGE & PERSISTENCE
+      // =========================================================================
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            studySets = JSON.parse(raw);
+          } else {
+            studySets = [DEMO_SET];
+            saveState();
+          }
+        } catch {
+          studySets = [DEMO_SET];
+        }
+
+        // Streak tracking
+        try {
+          const today = new Date().toDateString();
+          const streakData = JSON.parse(localStorage.getItem(STREAK_KEY) || "{}");
+          if (streakData.lastDate !== today) {
+            const yesterday = new Date(Date.now() - 86400000).toDateString();
+            const newCount = streakData.lastDate === yesterday ? (streakData.count || 1) + 1 : 1;
+            localStorage.setItem(STREAK_KEY, JSON.stringify({ lastDate: today, count: newCount }));
+            el("statStreak").textContent = newCount;
+          } else {
+            el("statStreak").textContent = streakData.count || 1;
+          }
+        } catch {
+          el("statStreak").textContent = "1";
+        }
+
+        if (studySets.length > 0) {
+          selectStudySet(studySets[0].id, false);
+        } else {
+          renderSidebar();
+          updateActiveHeader();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(studySets));
+        } catch (e) {
+          showToast("Storage limit reached. Consider exporting old sets.", "error");
+        }
+        renderSidebar();
+      }
+
+      function getActiveSet() {
+        return studySets.find((s) => s.id === activeSetId) || null;
+      }
+
+      // =========================================================================
+      // 5. SIDEBAR & STATS RENDERING
+      // =========================================================================
+      function renderSidebar() {
+        const list = el("savedSetsList");
+        list.innerHTML = "";
+
+        let totalMastered = 0;
+        let bestScores = [];
+
+        studySets.forEach((set) => {
+          const masteredInSet = (set.flashcards || []).filter((c) => c.status === "mastered").length;
+          totalMastered += masteredInSet;
+          if (typeof set.bestScore === "number") bestScores.push(set.bestScore);
+
+          const isActive = set.id === activeSetId;
+          const item = document.createElement("div");
+          item.className = `group flex items-center justify-between gap-2 p-3 rounded-xl border cursor-pointer transition ${
+            isActive
+              ? "bg-accent/15 border-accent/40 text-white"
+              : "bg-obsidian/60 border-borderDark hover:border-gray-600 text-gray-300 hover:text-white"
+          }`;
+
+          item.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold truncate">${escapeHtml(set.title)}</div>
+              <div class="text-[10px] text-gray-400 mt-0.5 flex items-center gap-2">
+                <span>${(set.quiz || []).length} Qs</span>
+                <span>·</span>
+                <span>${masteredInSet}/${(set.flashcards || []).length} Mastered</span>
+              </div>
+            </div>
+            <button class="delete-set-btn opacity-70 sm:opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-crimson/20 text-gray-400 hover:text-crimson transition" title="Delete Set">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+            </button>
+          `;
+
+          item.addEventListener("click", (e) => {
+            if (e.target.closest(".delete-set-btn")) {
+              e.stopPropagation();
+              openDeleteModal(set.id, set.title);
+              return;
+            }
+            selectStudySet(set.id, true);
+            closeMobileSidebar();
+          });
+
+          list.appendChild(item);
+        });
+
+        if (studySets.length === 0) {
+          list.innerHTML = `<div class="text-xs text-gray-500 text-center py-6 bg-obsidian/40 rounded-xl border border-dashed border-borderDark">No saved sets yet.</div>`;
+        }
+
+        // Update overall stats
+        el("statSetsCount").textContent = studySets.length;
+        el("statCardsMastered").textContent = totalMastered;
+        if (bestScores.length > 0) {
+          const avg = Math.round(bestScores.reduce((a, b) => a + b, 0) / bestScores.length);
+          el("statAvgScore").textContent = `${avg}%`;
+        } else {
+          el("statAvgScore").textContent = "—";
+        }
+      }
+
+      function updateActiveHeader() {
+        const set = getActiveSet();
+        if (set) {
+          el("activeSetTitle").textContent = set.title;
+          el("activeSetModeBadge").textContent = set.focus || "General";
+          el("activeSetModeBadge").classList.remove("hidden");
+          el("activeSetSubtitle").textContent = `${set.quiz.length} Quiz Questions · ${set.flashcards.length} Flashcards · ${set.glossary.length} Glossary Terms`;
+          el("mobileActiveSetBadge").textContent = set.title;
+          el("tutorContextLabel").textContent = `Context: ${set.title}`;
+        } else {
+          el("activeSetTitle").textContent = "Create a Study Set";
+          el("activeSetModeBadge").classList.add("hidden");
+          el("activeSetSubtitle").textContent = "Paste notes below to generate quizzes, flashcards, and outlines with AI.";
+          el("mobileActiveSetBadge").textContent = "No Set Loaded";
+          el("tutorContextLabel").textContent = "No study set loaded yet";
+        }
+      }
+
+      function selectStudySet(id, switchToQuiz = false) {
+        activeSetId = id;
+        updateActiveHeader();
+        renderSidebar();
+        initQuiz(false);
+        initFlashcards();
+        renderReviewer();
+        resetTutorChat();
+        if (switchToQuiz && currentTab === "create") {
+          switchTab("quiz");
+        }
+      }
+
+      // =========================================================================
+      // 6. TABS & MOBILE SIDEBAR
+      // =========================================================================
+      function switchTab(tabName) {
+        currentTab = tabName;
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+        el(`panel-${tabName}`).classList.remove("hidden");
+
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = `tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 ${
+            active
+              ? "bg-accent text-white shadow-md shadow-accent/20"
+              : "text-gray-400 hover:text-white hover:bg-charcoal"
+          }`;
+        });
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      function openMobileSidebar() {
+        el("sidebar").classList.remove("-translate-x-full");
+        el("sidebarBackdrop").classList.remove("hidden");
+      }
+      function closeMobileSidebar() {
+        el("sidebar").classList.add("-translate-x-full");
+        el("sidebarBackdrop").classList.add("hidden");
+      }
+      el("mobileMenuBtn").addEventListener("click", openMobileSidebar);
+      el("closeSidebarBtn").addEventListener("click", closeMobileSidebar);
+      el("sidebarBackdrop").addEventListener("click", closeMobileSidebar);
+      el("newSetSidebarBtn").addEventListener("click", () => {
+        switchTab("create");
+        closeMobileSidebar();
+        el("notesInput").focus();
+      });
+
+      // =========================================================================
+      // 7. AI STUDY SET GENERATOR (GEMINI API)
+      // =========================================================================
+      el("notesInput").addEventListener("input", (e) => {
+        el("charCount").textContent = `${e.target.value.length.toLocaleString()} characters`;
+      });
+
+      el("loadSampleBtn").addEventListener("click", () => {
+        el("notesInput").value = SAMPLE_NOTES;
+        el("charCount").textContent = `${SAMPLE_NOTES.length.toLocaleString()} characters`;
+        showToast("Sample notes loaded!");
+      });
+
+      el("clearNotesBtn").addEventListener("click", () => {
+        el("notesInput").value = "";
+        el("charCount").textContent = "0 characters";
+        el("generatorError").classList.add("hidden");
+      });
+
+      el("generateBtn").addEventListener("click", async () => {
+        const notes = el("notesInput").value.trim();
+        const focus = el("studyFocusSelect").value;
+        const count = parseInt(el("itemCountSelect").value, 10);
+
+        el("generatorError").classList.add("hidden");
+
+        if (notes.length < 20) {
+          el("generatorErrorText").textContent = "Please enter at least 20 characters of notes or a detailed topic so Gemini can generate quality study materials.";
+          el("generatorError").classList.remove("hidden");
+          return;
+        }
+
+        // UI Loading state
+        const btn = el("generateBtn");
+        btn.disabled = true;
+        el("generateBtnText").textContent = "Generating...";
+        el("loadingBanner").classList.remove("hidden");
+        el("loadingBar").style.width = "30%";
+        el("loadingStatusText").textContent = "Analyzing your notes & extracting key concepts...";
+
+        const progressTimer = setTimeout(() => {
+          el("loadingBar").style.width = "70%";
+          el("loadingStatusText").textContent = `Crafting ${count} ${focus} quiz questions & flashcards...`;
+        }, 2500);
+
+        try {
+          const systemPrompt = `You are an expert educational content designer. Transform the user's notes or topic into a comprehensive, accurate study set tailored to the requested Study Mode Focus: "${focus}".
+- Produce exactly ${count} multiple-choice quiz questions (each with 4 distinct options, a valid 0-based correctIndex, and a clear explanation).
+- Produce exactly ${count} active-recall flashcards (concise front question/term, clear back answer).
+- Produce a concise executive summary, a structured outline with headings and bullet points, and a glossary of key terms.`;
+
+          const payload = {
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ parts: [{ text: `Study Material:\n${notes}` }] }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  title: { type: "STRING" },
+                  summary: { type: "STRING" },
+                  outline: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        heading: { type: "STRING" },
+                        points: { type: "ARRAY", items: { type: "STRING" } }
+                      },
+                      required: ["heading", "points"]
+                    }
+                  },
+                  glossary: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        term: { type: "STRING" },
+                        definition: { type: "STRING" }
+                      },
+                      required: ["term", "definition"]
+                    }
+                  },
+                  flashcards: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        front: { type: "STRING" },
+                        back: { type: "STRING" }
+                      },
+                      required: ["front", "back"]
+                    }
+                  },
+                  quiz: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        question: { type: "STRING" },
+                        options: { type: "ARRAY", items: { type: "STRING" } },
+                        correctIndex: { type: "INTEGER" },
+                        explanation: { type: "STRING" }
+                      },
+                      required: ["question", "options", "correctIndex", "explanation"]
+                    }
+                  }
+                },
+                required: ["title", "summary", "outline", "glossary", "flashcards", "quiz"]
+              }
+            }
+          };
+
+          const result = await fetchGeminiWithRetry(payload);
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error("Empty response from Gemini AI. Please try again.");
+
+          const parsed = JSON.parse(rawText);
+
+          // Normalize & create study set object
+          const newSet = {
+            id: "set-" + Date.now(),
+            title: parsed.title || "Untitled Study Set",
+            focus,
+            createdAt: Date.now(),
+            sourceNotes: notes,
+            bestScore: null,
+            summary: parsed.summary || "",
+            outline: Array.isArray(parsed.outline) ? parsed.outline : [],
+            glossary: Array.isArray(parsed.glossary) ? parsed.glossary : [],
+            flashcards: (parsed.flashcards || []).map((c) => ({
+              front: c.front,
+              back: c.back,
+              status: "new"
+            })),
+            quiz: (parsed.quiz || []).map((q) => ({
+              question: q.question,
+              options: q.options || [],
+              correctIndex: Math.min(Math.max(0, q.correctIndex || 0), (q.options?.length || 1) - 1),
+              explanation: q.explanation || ""
+            }))
+          };
+
+          el("loadingBar").style.width = "100%";
+          studySets.unshift(newSet);
+          saveState();
+          selectStudySet(newSet.id, true);
+          showToast("Study set generated successfully!", "success");
+        } catch (err) {
+          el("generatorErrorText").textContent = err.message || "Failed to generate study set. Please try again.";
+          el("generatorError").classList.remove("hidden");
+        } finally {
+          clearTimeout(progressTimer);
+          btn.disabled = false;
+          el("generateBtnText").textContent = "Generate Complete Study Set";
+          el("loadingBanner").classList.add("hidden");
+          el("loadingBar").style.width = "0%";
+        }
+      });
+
+      // =========================================================================
+      // 8. PRACTICE QUIZ ENGINE
+      // =========================================================================
+      function initQuiz(retryMissedOnly = false) {
+        const set = getActiveSet();
+        if (!set || !set.quiz || set.quiz.length === 0) {
+          el("quizEmptyState").classList.remove("hidden");
+          el("quizActiveContainer").classList.add("hidden");
+          return;
+        }
+
+        el("quizEmptyState").classList.add("hidden");
+        el("quizActiveContainer").classList.remove("hidden");
+        el("quizQuestionCard").classList.remove("hidden");
+        el("quizSummaryCard").classList.add("hidden");
+
+        isRetryMissedMode = retryMissedOnly;
+        if (retryMissedOnly && quizMissedIndices.length > 0) {
+          quizQuestions = quizMissedIndices.map((idx) => set.quiz[idx]);
+          el("quizModeTag").classList.remove("hidden");
+        } else {
+          quizQuestions = [...set.quiz];
+          el("quizModeTag").classList.add("hidden");
+        }
+
+        quizIndex = 0;
+        quizScore = 0;
+        quizMissedIndices = [];
+        quizAnswered = false;
+
+        renderQuizQuestion();
+      }
+
+      function renderQuizQuestion() {
+        const q = quizQuestions[quizIndex];
+        const total = quizQuestions.length;
+        quizAnswered = false;
+
+        el("quizProgressText").textContent = `Question ${quizIndex + 1} of ${total}`;
+        el("quizLiveScore").textContent = quizScore;
+        el("quizProgressBar").style.width = `${((quizIndex + 1) / total) * 100}%`;
+        el("quizQuestionText").textContent = q.question;
+
+        el("quizExplanationBox").classList.add("hidden");
+        el("quizNextBtn").classList.add("hidden");
+
+        const optionsList = el("quizOptionsList");
+        optionsList.innerHTML = "";
+
+        const letters = ["A", "B", "C", "D", "E"];
+        q.options.forEach((optText, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "w-full text-left p-4 rounded-xl bg-obsidian hover:bg-charcoalHover border border-borderDark hover:border-accent/50 transition flex items-start gap-3.5 text-sm text-gray-200";
+          btn.innerHTML = `
+            <span class="w-6 h-6 rounded-lg bg-charcoal border border-borderDark flex items-center justify-center text-xs font-bold text-gray-400 shrink-0">${letters[idx] || idx + 1}</span>
+            <span class="leading-relaxed">${escapeHtml(optText)}</span>
+          `;
+          btn.addEventListener("click", () => handleQuizAnswer(idx, btn));
+          optionsList.appendChild(btn);
+        });
+      }
+
+      function handleQuizAnswer(selectedIdx, clickedBtn) {
+        if (quizAnswered) return;
+        quizAnswered = true;
+
+        const q = quizQuestions[quizIndex];
+        const isCorrect = selectedIdx === q.correctIndex;
+        const buttons = el("quizOptionsList").querySelectorAll("button");
+
+        buttons.forEach((btn, idx) => {
+          btn.disabled = true;
+          btn.classList.remove("hover:bg-charcoalHover", "hover:border-accent/50");
+          if (idx === q.correctIndex) {
+            btn.classList.add("bg-emerald-500/15", "border-emerald-500/60", "text-emerald-200");
+          } else if (idx === selectedIdx && !isCorrect) {
+            btn.classList.add("bg-crimson/15", "border-crimson/60", "text-red-200");
+          } else {
+            btn.classList.add("opacity-50");
+          }
+        });
+
+        if (isCorrect) {
+          quizScore++;
+          el("quizLiveScore").textContent = quizScore;
+          el("quizFeedbackLabel").innerHTML = `<span class="text-emerald-400">✓ Correct Answer</span>`;
+        } else {
+          // Track original index in active set for retry
+          const set = getActiveSet();
+          const origIdx = set.quiz.indexOf(q);
+          if (origIdx !== -1 && !quizMissedIndices.includes(origIdx)) {
+            quizMissedIndices.push(origIdx);
+          }
+          el("quizFeedbackLabel").innerHTML = `<span class="text-crimson">✕ Incorrect</span>`;
+        }
+
+        el("quizExplanationText").textContent = q.explanation || "Review the highlighted correct option above.";
+        el("quizExplanationBox").classList.remove("hidden");
+
+        el("quizNextBtnText").textContent = quizIndex + 1 === quizQuestions.length ? "View Results" : "Next Question";
+        el("quizNextBtn").classList.remove("hidden");
+      }
+
+      el("quizNextBtn").addEventListener("click", () => {
+        if (quizIndex + 1 < quizQuestions.length) {
+          quizIndex++;
+          renderQuizQuestion();
+        } else {
+          showQuizSummary();
+        }
+      });
+
+      function showQuizSummary() {
+        el("quizQuestionCard").classList.add("hidden");
+        el("quizSummaryCard").classList.remove("hidden");
+
+        const total = quizQuestions.length;
+        const pct = Math.round((quizScore / total) * 100);
+        const missed = total - quizScore;
+
+        el("summaryScorePct").textContent = `${pct}%`;
+        el("summaryCorrect").textContent = quizScore;
+        el("summaryMissed").textContent = missed;
+        el("quizSummarySubtitle").textContent =
+          pct >= 80 ? "Outstanding mastery! Keep up the momentum." :
+          pct >= 60 ? "Good progress! Review the missed items to lock them in." :
+          "Great warm-up! Try the flashcards and retry missed questions.";
+
+        if (quizMissedIndices.length > 0) {
+          el("retryMissedBtn").classList.remove("hidden");
+        } else {
+          el("retryMissedBtn").classList.add("hidden");
+        }
+
+        // Save best score if full quiz
+        if (!isRetryMissedMode) {
+          const set = getActiveSet();
+          if (set && (set.bestScore === null || pct > set.bestScore)) {
+            set.bestScore = pct;
+            saveState();
+          }
+        }
+      }
+
+      el("restartQuizBtn").addEventListener("click", () => initQuiz(false));
+      el("retakeFullQuizBtn").addEventListener("click", () => initQuiz(false));
+      el("retryMissedBtn").addEventListener("click", () => initQuiz(true));
+
+      // =========================================================================
+      // 9. SPACED-REPETITION FLASHCARDS
+      // =========================================================================
+      function initFlashcards() {
+        const set = getActiveSet();
+        if (!set || !set.flashcards || set.flashcards.length === 0) {
+          el("fcEmptyState").classList.remove("hidden");
+          el("fcActiveContainer").classList.add("hidden");
+          return;
+        }
+
+        el("fcEmptyState").classList.add("hidden");
+        el("fcActiveContainer").classList.remove("hidden");
+
+        // Build queue prioritizing non-mastered cards first
+        const learning = [];
+        const mastered = [];
+        set.flashcards.forEach((c, idx) => {
+          if (c.status === "mastered") mastered.push(idx);
+          else learning.push(idx);
+        });
+        fcQueue = [...learning, ...mastered];
+        fcCurrentIdx = 0;
+        fcIsFlipped = false;
+        renderFlashcard();
+      }
+
+      function renderFlashcard() {
+        const set = getActiveSet();
+        if (!set || fcQueue.length === 0) return;
+
+        const cardIdx = fcQueue[fcCurrentIdx];
+        const card = set.flashcards[cardIdx];
+
+        fcIsFlipped = false;
+        el("flashcardEl").classList.remove("rotate-y-180");
+
+        el("fcFrontText").textContent = card.front;
+        el("fcBackText").textContent = card.back;
+        el("fcCounter").textContent = `Card ${fcCurrentIdx + 1} of ${fcQueue.length}`;
+
+        const badge = el("fcMasteryBadge");
+        if (card.status === "mastered") {
+          badge.textContent = "Mastered";
+          badge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
+        } else if (card.status === "learning") {
+          badge.textContent = "Learning";
+          badge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300";
+        } else {
+          badge.textContent = "New";
+          badge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-obsidian border border-borderDark text-gray-300";
+        }
+
+        const masteredCount = set.flashcards.filter((c) => c.status === "mastered").length;
+        el("fcMasteredCount").textContent = `${masteredCount}/${set.flashcards.length}`;
+        el("fcMasteryBar").style.width = `${(masteredCount / set.flashcards.length) * 100}%`;
+      }
+
+      function flipFlashcard() {
+        fcIsFlipped = !fcIsFlipped;
+        el("flashcardEl").classList.toggle("rotate-y-180", fcIsFlipped);
+      }
+
+      function rateFlashcard(rating) {
+        const set = getActiveSet();
+        if (!set || fcQueue.length === 0) return;
+
+        const cardIdx = fcQueue[fcCurrentIdx];
+        const card = set.flashcards[cardIdx];
+
+        if (rating === "again") {
+          card.status = "learning";
+          // Re-insert 2 positions ahead so it comes back soon
+          const insertPos = Math.min(fcCurrentIdx + 2, fcQueue.length);
+          fcQueue.splice(insertPos, 0, cardIdx);
+          showToast("Card re-queued for quick review");
+        } else if (rating === "hard") {
+          card.status = "learning";
+          // Re-insert at end of queue
+          fcQueue.push(cardIdx);
+        } else if (rating === "good") {
+          card.status = card.status === "learning" ? "mastered" : "mastered";
+        } else if (rating === "easy") {
+          card.status = "mastered";
+        }
+
+        saveState();
+
+        if (fcCurrentIdx + 1 < fcQueue.length) {
+          fcCurrentIdx++;
+        } else {
+          fcCurrentIdx = 0;
+          showToast("Deck cycle complete! Looping back.", "success");
+        }
+        renderFlashcard();
+      }
+
+      el("flashcardEl").addEventListener("click", flipFlashcard);
+      document.querySelectorAll(".fc-rate-btn").forEach((btn) => {
+        btn.addEventListener("click", () => rateFlashcard(btn.dataset.rate));
+      });
+
+      el("fcResetDeckBtn").addEventListener("click", () => {
+        const set = getActiveSet();
+        if (!set) return;
+        set.flashcards.forEach((c) => (c.status = "new"));
+        saveState();
+        initFlashcards();
+        showToast("Flashcard progress reset");
+      });
+
+      // Keyboard Shortcuts for Flashcards (Space to flip, 1-4 to rate)
+      document.addEventListener("keydown", (e) => {
+        if (currentTab !== "flashcards") return;
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+
+        if (e.code === "Space") {
+          e.preventDefault();
+          flipFlashcard();
+        } else if (e.key === "1") rateFlashcard("again");
+        else if (e.key === "2") rateFlashcard("hard");
+        else if (e.key === "3") rateFlashcard("good");
+        else if (e.key === "4") rateFlashcard("easy");
+      });
+
+      // =========================================================================
+      // 10. AI REVIEWER & GLOSSARY
+      // =========================================================================
+      function renderReviewer() {
+        const set = getActiveSet();
+        if (!set) {
+          el("revEmptyState").classList.remove("hidden");
+          el("revActiveContainer").classList.add("hidden");
+          return;
+        }
+
+        el("revEmptyState").classList.add("hidden");
+        el("revActiveContainer").classList.remove("hidden");
+
+        el("revSummaryText").textContent = set.summary || "No summary available.";
+
+        // Outline
+        const outlineList = el("revOutlineList");
+        outlineList.innerHTML = "";
+        (set.outline || []).forEach((section) => {
+          const block = document.createElement("div");
+          block.className = "bg-obsidian/70 border border-borderDark rounded-xl p-4 space-y-2";
+          block.innerHTML = `
+            <h4 class="text-sm font-bold text-accentLight">${escapeHtml(section.heading)}</h4>
+            <ul class="list-disc list-inside space-y-1.5 text-sm text-gray-300">
+              ${(section.points || []).map((pt) => `<li>${escapeHtml(pt)}</li>`).join("")}
+            </ul>
+          `;
+          outlineList.appendChild(block);
+        });
+
+        renderGlossary("");
+      }
+
+      function renderGlossary(filterText) {
+        const set = getActiveSet();
+        const grid = el("revGlossaryGrid");
+        grid.innerHTML = "";
+        if (!set) return;
+
+        const q = filterText.trim().toLowerCase();
+        const filtered = (set.glossary || []).filter(
+          (g) => g.term.toLowerCase().includes(q) || g.definition.toLowerCase().includes(q)
+        );
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div class="col-span-full text-xs text-gray-500 py-4 text-center">No matching terms found.</div>`;
+          return;
+        }
+
+        filtered.forEach((item) => {
+          const card = document.createElement("div");
+          card.className = "bg-obsidian/70 border border-borderDark rounded-xl p-4 space-y-1";
+          card.innerHTML = `
+            <div class="text-sm font-bold text-white">${escapeHtml(item.term)}</div>
+            <div class="text-xs text-gray-400 leading-relaxed">${escapeHtml(item.definition)}</div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+
+      el("glossarySearchInput").addEventListener("input", (e) => renderGlossary(e.target.value));
+
+      el("copyReviewerBtn").addEventListener("click", () => {
+        const set = getActiveSet();
+        if (!set) return;
+        let text = `# ${set.title}\n\n## Summary\n${set.summary}\n\n## Outline\n`;
+        (set.outline || []).forEach((s) => {
+          text += `\n### ${s.heading}\n` + (s.points || []).map((p) => `- ${p}`).join("\n") + "\n";
+        });
+        text += `\n## Key Terms Glossary\n` + (set.glossary || []).map((g) => `- **${g.term}**: ${g.definition}`).join("\n");
+        copyToClipboard(text);
+      });
+
+      // =========================================================================
+      // 11. QUICK AI TUTOR CHAT
+      // =========================================================================
+      function resetTutorChat() {
+        chatHistory = [];
+        const container = el("tutorMessages");
+        const set = getActiveSet();
+        container.innerHTML = "";
+        appendChatMessage(
+          "model",
+          set
+            ? `Hi! I'm your AI Tutor for **${set.title}**. Ask me to simplify concepts, give real-world examples, or quiz you orally!`
+            : "Hi! Generate or select a study set first, or ask me any general study question."
+        );
+      }
+
+      function appendChatMessage(role, text) {
+        const container = el("tutorMessages");
+        const wrapper = document.createElement("div");
+        wrapper.className = `flex ${role === "user" ? "justify-end" : "justify-start"} animate-fade-in`;
+
+        // Simple safe formatting for bold and line breaks
+        const formatted = escapeHtml(text)
+          .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
+          .replace(/\n/g, "<br>");
+
+        wrapper.innerHTML = `
+          <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+            role === "user"
+              ? "bg-accent text-white rounded-br-sm"
+              : "bg-obsidian border border-borderDark text-gray-200 rounded-bl-sm"
+          }">
+            ${formatted}
+          </div>
+        `;
+        container.appendChild(wrapper);
+        container.scrollTop = container.scrollHeight;
+        return wrapper;
+      }
+
+      async function sendTutorMessage(userText) {
+        const trimmed = userText.trim();
+        if (!trimmed) return;
+
+        el("tutorInput").value = "";
+        appendChatMessage("user", trimmed);
+        chatHistory.push({ role: "user", parts: [{ text: trimmed }] });
+
+        const sendBtn = el("tutorSendBtn");
+        sendBtn.disabled = true;
+
+        const typingEl = appendChatMessage("model", "Thinking...");
+
+        try {
+          const set = getActiveSet();
+          const contextSnippet = set
+            ? `Study Set Title: ${set.title}\nSummary: ${set.summary}\nSource Notes: ${(set.sourceNotes || "").slice(0, 3500)}`
+            : "No specific study set loaded.";
+
+          const payload = {
+            systemInstruction: {
+              parts: [{
+                text: `You are StudyPulse AI Tutor, a clear, encouraging, and concise study coach. Answer the student's question grounded in their current study material when relevant. Use short paragraphs and bullet points.\n\nCurrent Study Context:\n${contextSnippet}`
+              }]
+            },
+            contents: chatHistory.slice(-10)
+          };
+
+          const result = await fetchGeminiWithRetry(payload);
+          const reply = result?.candidates?.[0]?.content?.parts?.[0]?.text || "I couldn't generate a response. Please try again.";
+
+          typingEl.remove();
+          appendChatMessage("model", reply);
+          chatHistory.push({ role: "model", parts: [{ text: reply }] });
+        } catch (err) {
+          typingEl.remove();
+          appendChatMessage("model", "Sorry, I hit a connection snag. Please try asking again.");
+        } finally {
+          sendBtn.disabled = false;
+          el("tutorInput").focus();
+        }
+      }
+
+      el("tutorForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        sendTutorMessage(el("tutorInput").value);
+      });
+
+      document.querySelectorAll(".tutor-chip").forEach((chip) => {
+        chip.addEventListener("click", () => sendTutorMessage(chip.textContent));
+      });
+
+      el("clearChatBtn").addEventListener("click", resetTutorChat);
+
+      // =========================================================================
+      // 12. POMODORO TIMER
+      // =========================================================================
+      function updatePomoUI() {
+        const mins = String(Math.floor(pomoRemaining / 60)).padStart(2, "0");
+        const secs = String(pomoRemaining % 60).padStart(2, "0");
+        el("pomoDisplay").textContent = `${mins}:${secs}`;
+        const pct = (pomoRemaining / pomoDuration) * 100;
+        el("pomoProgress").style.width = `${pct}%`;
+      }
+
+      function playChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.25);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.6);
+        } catch {}
+      }
+
+      function setPomoMode(mode) {
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+        pomoMode = mode;
+        pomoDuration = mode === "focus" ? 25 * 60 : 5 * 60;
+        pomoRemaining = pomoDuration;
+        el("pomoStartPauseBtn").innerHTML = "<span>Start</span>";
+
+        if (mode === "focus") {
+          el("pomoFocusBtn").className = "px-2 py-0.5 rounded-md bg-accent text-white font-medium transition";
+          el("pomoBreakBtn").className = "px-2 py-0.5 rounded-md text-gray-400 hover:text-white transition";
+        } else {
+          el("pomoBreakBtn").className = "px-2 py-0.5 rounded-md bg-emerald-500 text-white font-medium transition";
+          el("pomoFocusBtn").className = "px-2 py-0.5 rounded-md text-gray-400 hover:text-white transition";
+        }
+        updatePomoUI();
+      }
+
+      el("pomoFocusBtn").addEventListener("click", () => setPomoMode("focus"));
+      el("pomoBreakBtn").addEventListener("click", () => setPomoMode("break"));
+
+      el("pomoStartPauseBtn").addEventListener("click", () => {
+        if (pomoInterval) {
+          clearInterval(pomoInterval);
+          pomoInterval = null;
+          el("pomoStartPauseBtn").innerHTML = "<span>Resume</span>";
+        } else {
+          el("pomoStartPauseBtn").innerHTML = "<span>Pause</span>";
+          pomoInterval = setInterval(() => {
+            if (pomoRemaining > 0) {
+              pomoRemaining--;
+              updatePomoUI();
+            } else {
+              clearInterval(pomoInterval);
+              pomoInterval = null;
+              el("pomoStartPauseBtn").innerHTML = "<span>Start</span>";
+              playChime();
+              showToast(pomoMode === "focus" ? "Focus session complete! Take a 5m break." : "Break over! Ready to focus?", "success");
+            }
+          }, 1000);
+        }
+      });
+
+      el("pomoResetBtn").addEventListener("click", () => setPomoMode(pomoMode));
+
+      // =========================================================================
+      // 13. DELETE MODAL & EXPORT / IMPORT JSON
+      // =========================================================================
+      function openDeleteModal(id, title) {
+        pendingDeleteId = id;
+        el("deleteModalText").textContent = `Delete "${title}"? This will permanently remove its flashcards, quiz, and scores.`;
+        el("deleteModal").classList.remove("hidden");
+        el("deleteModal").classList.add("flex");
+      }
+
+      function closeDeleteModal() {
+        pendingDeleteId = null;
+        el("deleteModal").classList.add("hidden");
+        el("deleteModal").classList.remove("flex");
+      }
+
+      el("cancelDeleteBtn").addEventListener("click", closeDeleteModal);
+      el("confirmDeleteBtn").addEventListener("click", () => {
+        if (!pendingDeleteId) return;
+        studySets = studySets.filter((s) => s.id !== pendingDeleteId);
+        if (activeSetId === pendingDeleteId) {
+          activeSetId = studySets.length > 0 ? studySets[0].id : null;
+        }
+        saveState();
+        updateActiveHeader();
+        initQuiz(false);
+        initFlashcards();
+        renderReviewer();
+        resetTutorChat();
+        closeDeleteModal();
+        showToast("Study set deleted");
+      });
+
+      el("exportJsonBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(studySets, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `studypulse-sets-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Study sets exported as JSON!", "success");
+      });
+
+      el("importJsonInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            if (!Array.isArray(imported)) throw new Error("Invalid format");
+            const existingIds = new Set(studySets.map((s) => s.id));
+            let added = 0;
+            imported.forEach((set) => {
+              if (set && set.title && Array.isArray(set.quiz)) {
+                if (existingIds.has(set.id)) set.id = "set-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+                studySets.unshift(set);
+                added++;
+              }
+            });
+            if (added > 0) {
+              saveState();
+              selectStudySet(studySets[0].id, false);
+              showToast(`Imported ${added} study set(s)!`, "success");
+            } else {
+              showToast("No valid study sets found in file", "error");
+            }
+          } catch {
+            showToast("Invalid JSON file", "error");
+          }
+          e.target.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      // =========================================================================
+      // 14. INITIALIZE APP
+      // =========================================================================
+      loadState();
+      updatePomoUI();
+    })();
+  </script>
+</body>
+</html>
